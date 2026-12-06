@@ -104,7 +104,9 @@ Training: five models (seeds 0 to 4), Adam optimizer, learning rate 0.001, 15 ep
 - **Referring uncertain cases raises accuracy.** Answering only the 80% most certain cases raised accuracy from about 85% to 92%, and answering the most certain 50% gave about 96%. The 50 most certain test images contained 0 errors; the 50 least certain contained 27.
 - **The test set is itself slightly shifted.** Training and validation data are 74.2% pneumonia, while the test set (from separate patients) is 62.5%. This explains why validation accuracy (about 97%) is higher than test accuracy (about 85%), why recall on normal X-rays is low (about 0.62), and why Temperature Scaling, fitted on validation data, changed little (T = 1.08).
 
-**Limitations and future work:** each method comes from a single training run, and images are 28 × 28. Natural next steps are a class-weighted loss for the minority class, repeating experiments across seeds, and larger MedMNIST+ images.
+**Second run (robustness check).** We ran the full notebook a second time on a different Colab GPU and PyTorch version. The main findings held: MC Dropout again had the best clean accuracy and calibration (ECE 0.081) and the best OOD detection, the ensemble again did not beat the single model, blur and low contrast again collapsed every method, and the 50 most certain test X-rays again had 0 errors. Two things changed: OOD AUROC was lower for every method (MC Dropout 0.771 and 0.658), and under Gaussian noise the ranking flipped, with the ensemble staying best calibrated while MC Dropout's ECE rose to 0.51. GPU computation is not perfectly repeatable even with fixed seeds, so the noise result should be treated as unstable. The notebook in this repository contains the first run.
+
+**Limitations and future work:** Softmax, Temperature Scaling, and MC Dropout come from one trained model, results under noise vary between runs, and images are 28 × 28. Natural next steps are a class-weighted loss for the minority class, averaging results over several full runs, and larger MedMNIST+ images.
 
 ## Notebooks
 
