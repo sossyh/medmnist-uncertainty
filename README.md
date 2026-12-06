@@ -69,7 +69,7 @@ All datasets used in this project are obtained from **MedMNIST v2**, a collectio
 ├── Final Project Presentation Slides.pptx     # presentation slides
 └── notebooks/
     ├── 01_data_exploration_and_baseline.ipynb # initial stage: data and baseline CNN
-    ├── 02_full_project.ipynb                  # earlier full version (development run)
+    ├── 02_development_run.ipynb                  # earlier full version (development run)
     └── 03_final_full_project.ipynb            # FINAL: all experiments and results reported below
 ```
 
