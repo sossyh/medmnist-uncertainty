@@ -74,39 +74,39 @@ All datasets used in this project are obtained from **MedMNIST v2**, a collectio
 
 A small CNN built for this project (240,962 trainable parameters). Each of three convolutional blocks applies convolution, batch normalization, ReLU activation, max pooling, and dropout (p = 0.3), followed by a classifier with dropout. Standard architectures such as ResNet do not include dropout layers, so the model was built with dropout in place to support MC Dropout.
 
-Training: five models (seeds 0 to 4), Adam optimizer, learning rate 0.001, 15 epochs, keeping the weights with the best validation accuracy. The first model serves as the baseline for Softmax, Temperature Scaling, and MC Dropout; all five form the Deep Ensemble. Total training time was about 4.4 minutes on a Colab GPU.
+Training: five models (seeds 0 to 4), Adam optimizer, learning rate 0.001, 15 epochs, keeping the weights with the best validation accuracy. The first model serves as the baseline for Softmax, Temperature Scaling, and MC Dropout; all five form the Deep Ensemble. Training all five takes under a minute on a Colab GPU.
 
 ## Results
 
 **Clean test set (624 X-rays).** Lower is better for ECE, NLL, and Brier.
 
-| Method | Accuracy | ECE | NLL | Brier | Accuracy at 80% coverage |
-|---|---|---|---|---|---|
-| Softmax | 0.854 | 0.100 | 0.476 | 0.233 | 0.914 |
-| Temperature Scaling | 0.854 | 0.094 | 0.450 | 0.230 | 0.914 |
-| **MC Dropout** | **0.862** | **0.075** | **0.389** | **0.211** | 0.922 |
-| Deep Ensemble | 0.845 | 0.092 | 0.442 | 0.232 | **0.924** |
+| Method | Accuracy | ECE | NLL | Brier | Accuracy at 80% coverage | Wrong while >90% sure |
+|---|---|---|---|---|---|---|
+| Softmax | 0.835 | 0.112 | 0.567 | 0.265 | 0.902 | 57 |
+| Temperature Scaling (T = 1.023) | 0.835 | 0.111 | 0.557 | 0.264 | 0.902 | 56 |
+| **MC Dropout** | **0.862** | **0.081** | **0.406** | **0.218** | **0.924** | **36** |
+| Deep Ensemble | 0.825 | 0.133 | 0.629 | 0.285 | 0.896 | 63 |
 
-**Out-of-distribution detection (AUROC).** 0.5 means no better than guessing; 1.0 means perfect separation.
+**Under corruption and on never-seen images.** AUROC: 0.5 means no better than guessing; 1.0 means perfect separation.
 
-| Method | BreastMNIST | OCTMNIST |
-|---|---|---|
-| Softmax | 0.826 | 0.716 |
-| Temperature Scaling | 0.826 | 0.716 |
-| **MC Dropout** | **0.848** | **0.807** |
-| Deep Ensemble | 0.787 | 0.660 |
+| Method | Mean ECE under corruption | OOD AUROC, BreastMNIST | OOD AUROC, OCTMNIST |
+|---|---|---|---|
+| Softmax | 0.318 | 0.742 | 0.589 |
+| Temperature Scaling | 0.316 | 0.742 | 0.589 |
+| MC Dropout | 0.316 | **0.771** | **0.658** |
+| Deep Ensemble | **0.247** | 0.758 | 0.639 |
 
 **Key findings**
 
-- **MC Dropout gave the most trustworthy confidence in our run.** It was best on ECE, NLL, Brier, and OOD detection, and made the fewest mistakes while more than 90% confident (33, compared with 44 for Softmax).
-- **The Deep Ensemble did not outperform the single model.** Its five members appear to share the same bias toward the majority class (pneumonia), so averaging does not cancel it.
-- **Severe blur and low contrast fooled every method.** At high severity, accuracy fell to 0.625, which equals the share of pneumonia images in the test set: every method predicted pneumonia for every image while remaining almost fully confident (ECE about 0.375).
-- **Referring uncertain cases raises accuracy.** Answering only the 80% most certain cases raised accuracy from about 85% to 92%, and answering the most certain 50% gave about 96%. The 50 most certain test images contained 0 errors; the 50 least certain contained 27.
-- **The test set is itself slightly shifted.** Training and validation data are 74.2% pneumonia, while the test set (from separate patients) is 62.5%. This explains why validation accuracy (about 97%) is higher than test accuracy (about 85%), why recall on normal X-rays is low (about 0.62), and why Temperature Scaling, fitted on validation data, changed little (T = 1.08).
+- **MC Dropout gave the most trustworthy confidence on clean and never-seen images.** It was best on accuracy, ECE, NLL, Brier, and OOD detection, and made the fewest mistakes while more than 90% confident (36, compared with 57 for Softmax).
+- **The Deep Ensemble was the weakest on clean data but the most robust to noise.** Its five members appear to share the same bias toward the majority class (pneumonia), so averaging does not cancel it on clean images. Under Gaussian noise, though, it was the only method that held up (accuracy 0.66, ECE 0.120 at the highest severity).
+- **Corruption pushes the single model to one answer, confidently.** Strong blur or low contrast drove all four methods to accuracy 0.625, the share of pneumonia images in the test set: every image was called pneumonia. Heavy noise drove the single-model methods to about 0.375, the share of normal images: every image was called normal.
+- **Referring uncertain cases raises accuracy.** With MC Dropout, answering only the 80% most certain cases raised accuracy from 0.862 to 0.924. The ensemble's 50 most certain test images contained 0 errors; its 50 least certain contained 23.
+- **The test set is itself slightly shifted.** Training and validation data are 74.2% pneumonia, while the test set (from separate patients) is 62.5%. This explains why validation accuracy (about 97%) is higher than test accuracy, why recall on normal X-rays is low, and why Temperature Scaling, fitted on validation data, changed little.
 
-**Second run (robustness check).** We ran the full notebook a second time on a different Colab GPU and PyTorch version. The main findings held: MC Dropout again had the best clean accuracy and calibration (ECE 0.081) and the best OOD detection, the ensemble again did not beat the single model, blur and low contrast again collapsed every method, and the 50 most certain test X-rays again had 0 errors. Two things changed: OOD AUROC was lower for every method (MC Dropout 0.771 and 0.658), and under Gaussian noise the ranking flipped, with the ensemble staying best calibrated while MC Dropout's ECE rose to 0.51. GPU computation is not perfectly repeatable even with fixed seeds, so the noise result should be treated as unstable. The notebook in this repository contains the first run.
+**Reproducibility.** Running the notebook twice in the same Colab setup gave identical results. An earlier run on a different Colab GPU and PyTorch version reproduced the main findings (MC Dropout best on clean data and OOD detection, the blur and contrast collapse to 0.625, 0 errors among the most certain cases) with higher OOD AUROC (MC Dropout 0.848 and 0.807). The noise results changed: in that run MC Dropout was the best calibrated method under noise. GPU computation is not perfectly repeatable across hardware even with fixed seeds, so the noise results should be treated as unstable.
 
-**Limitations and future work:** Softmax, Temperature Scaling, and MC Dropout come from one trained model, results under noise vary between runs, and images are 28 × 28. Natural next steps are a class-weighted loss for the minority class, averaging results over several full runs, and larger MedMNIST+ images.
+**Limitations and future work:** Softmax, Temperature Scaling, and MC Dropout come from one trained model, and images are 28 × 28. Natural next steps are a class-weighted loss for the minority class, averaging results over several full runs, and larger MedMNIST+ images.
 
 ## Notebooks
 
